@@ -9,6 +9,10 @@ import {
 import { handleNotifyButton, handleDmButton } from './notifier.js';
 import { startAnnouncer } from './announcer.js';
 import { startMentionNotifier } from './mentionNotifier.js';
+import {
+  handleFollowerAlertButton,
+  startFollowerAlertNotifier
+} from './followerAlertNotifier.js';
 import { startGameInviteNotifier } from './gameInviteNotifier.js';
 import {
   startConfirmationNotifier,
@@ -34,6 +38,7 @@ client.once(Events.ClientReady, (c) => {
   console.log(`🌐 API Party-cipate : ${config.apiUrl}`);
   startAnnouncer(c);
   startMentionNotifier(c);
+  startFollowerAlertNotifier(c);
   startConfirmationNotifier(c);
   startGameInviteNotifier(c);
 });
@@ -73,6 +78,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
       } else if (id.startsWith('dm:')) {
         // Boutons présents dans les MP de notification (côté membre).
         await handleDmButton(interaction);
+      } else if (id.startsWith('abonne:')) {
+        // « Désactiver les notifications » dans le MP d'un nouveau tournage.
+        await handleFollowerAlertButton(interaction);
       } else if (id.startsWith('confirm:')) {
         // Confirmation de participation d'un candidat retenu (MP).
         await handleConfirmButton(interaction);
