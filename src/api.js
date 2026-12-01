@@ -300,6 +300,16 @@ export async function getPendingFollowerAlerts(limit = 25) {
   return Array.isArray(data?.alertes) ? data.alertes : [];
 }
 
+/**
+ * Coupe les MP de nouveaux tournages pour ce compte Discord.
+ *
+ * Agit sur la MÊME préférence que la case du profil sur le site : un réglage,
+ * deux façons de le poser.
+ */
+export async function couperAlertesAbonne(discordId) {
+  await http.post('/bot/abonnes/couper', { discord_id: discordId }, { headers: botHeaders() });
+}
+
 export async function getPendingMentions(limit = 30) {
   const { data } = await http.get('/bot/mentions/pending', {
     headers: botHeaders(),
