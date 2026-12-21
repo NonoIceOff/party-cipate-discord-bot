@@ -14,6 +14,7 @@ import {
   startFollowerAlertNotifier
 } from './followerAlertNotifier.js';
 import { startGameInviteNotifier } from './gameInviteNotifier.js';
+import { handleMpButton, startMpNotifier } from './mpNotifier.js';
 import {
   startConfirmationNotifier,
   handleConfirmButton
@@ -41,6 +42,7 @@ client.once(Events.ClientReady, (c) => {
   startFollowerAlertNotifier(c);
   startConfirmationNotifier(c);
   startGameInviteNotifier(c);
+  startMpNotifier(c);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -81,6 +83,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
       } else if (id.startsWith('abonne:')) {
         // « Désactiver les notifications » dans le MP d'un nouveau tournage.
         await handleFollowerAlertButton(interaction);
+      } else if (id.startsWith('mp:')) {
+        // « Désactiver ces notifications » dans le MP d'un message privé.
+        await handleMpButton(interaction);
       } else if (id.startsWith('confirm:')) {
         // Confirmation de participation d'un candidat retenu (MP).
         await handleConfirmButton(interaction);
