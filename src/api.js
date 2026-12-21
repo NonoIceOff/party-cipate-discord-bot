@@ -292,6 +292,36 @@ export async function answerConfirmation(participationId, answer) {
  * sens du compromis — l'inverse réexpédierait le même message privé à chaque
  * tour de boucle.
  */
+/** Les notifications de messages privés qui attendent un MP Discord. */
+export async function getPendingMpAlerts(limit = 25) {
+  const { data } = await http.get('/bot/mp/en-attente', {
+    headers: botHeaders(),
+    params: { limit }
+  });
+  return Array.isArray(data?.alertes) ? data.alertes : [];
+}
+
+/**
+ * Marque une alerte de MP comme traitée.
+ *
+ * Appelée que l'envoi ait réussi OU échoué : MP fermés, compte parti, bot
+ * bloqué — réessayer en boucle ne changerait rien et finirait en sanction
+ * côté Discord. La notification par e-mail, elle, suit son propre chemin.
+ */
+export async function marquerMpTraitee(alerteId) {
+  await http.post(`/bot/mp/${alerteId}/traitee`, {}, { headers: botHeaders() });
+}
+
+/** Coupe les notifications de messages privés pour ce compte Discord. */
+export async function couperNotifsMp(discordId) {
+  const { data } = await http.post(
+    '/bot/mp/couper',
+    { discord_id: discordId },
+    { headers: botHeaders() }
+  );
+  return !!data?.coupe;
+}
+
 export async function getPendingFollowerAlerts(limit = 25) {
   const { data } = await http.get('/bot/abonnes/alertes-en-attente', {
     headers: botHeaders(),
