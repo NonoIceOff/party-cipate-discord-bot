@@ -1,11 +1,22 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
-import { getPendingConfirmations, answerConfirmation } from './api.js';
+import {
+  answerConfirmation,
+  getPendingConfirmations,
+  marquerConfirmationEnvoyee
+} from './api.js';
 import { formatApiError } from './errors.js';
+import { trouverParPseudo } from './joindre.js';
 
 // Un candidat retenu doit confirmer sa venue. On sollicite au même rythme que
 // les mentions : ce n'est jamais urgent à la seconde près.
 const POLL_INTERVAL_MS = 20_000;
 const DM_DELAY_MS = 500;
+// Pseudo introuvable : la personne peut rejoindre le serveur plus tard, ou
+// corriger son profil. On retente, mais pas à chaque relevé.
+const NOUVEL_ESSAI_MS = 10 * 60_000;
+
+/** `participation:pseudo` → date du prochain essai (Infinity : déjà sollicité). */
+const prochainEssai = new Map();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -50,9 +61,8 @@ function confirmButtons(participationId) {
   );
 }
 
-async function askOne(client, item) {
+async function envoyerDemande(user, item) {
   try {
-    const user = await client.users.fetch(item.discord_id);
     const payload = {
       embeds: [confirmEmbed(item)],
       components: [confirmButtons(item.participation_id)]
@@ -60,12 +70,64 @@ async function askOne(client, item) {
     if (item.url) payload.content = item.url;
     await user.send(payload);
   } catch (err) {
-    // MP fermés, membre parti… : la demande est déjà marquée envoyée côté API,
-    // on ne réessaiera pas. L'organisateur voit le candidat rester « sélectionné ».
+    // MP fermés, bot bloqué… : réessayer n'y changerait rien. L'organisateur
+    // voit le candidat rester « sélectionné ».
     console.error(
       `Confirmation #${item.participation_id} : MP non envoyé (${err.message}).`
     );
   }
+}
+
+/** Compte relié par Discord : l'API a déjà marqué la demande comme envoyée. */
+async function solliciterRelie(client, item) {
+  try {
+    await envoyerDemande(await client.users.fetch(item.discord_id), item);
+  } catch (err) {
+    console.error(
+      `Confirmation #${item.participation_id} : compte introuvable (${err.message}).`
+    );
+  }
+}
+
+/** Pseudo tapé dans le profil : à retrouver sur le serveur, sinon plus tard. */
+async function solliciterParPseudo(client, item) {
+  const cle = `${item.participation_id}:${item.discord_username}`;
+  const essai = prochainEssai.get(cle) ?? 0;
+  if (Date.now() < essai && essai !== Infinity) return false;
+
+  if (essai !== Infinity) {
+    const user = await trouverParPseudo(client, item.discord_username);
+    if (!user) {
+      if (!essai) {
+        console.warn(
+          `Confirmation #${item.participation_id} : pseudo déclaré introuvable sur le serveur, nouvel essai plus tard.`
+        );
+      }
+      prochainEssai.set(cle, Date.now() + NOUVEL_ESSAI_MS);
+      return true;
+    }
+    // Noté AVANT l'envoi : si le marquage échoue, on le retente sans jamais
+    // réexpédier le même message.
+    prochainEssai.set(cle, Infinity);
+    await envoyerDemande(user, item);
+  }
+  try {
+    await marquerConfirmationEnvoyee(item.participation_id);
+    prochainEssai.delete(cle);
+  } catch (err) {
+    console.error(
+      `Confirmation #${item.participation_id} : marquage échoué (${err.message}).`
+    );
+  }
+  return true;
+}
+
+async function askOne(client, item) {
+  if (item.discord_id) {
+    await solliciterRelie(client, item);
+    return true;
+  }
+  return item.discord_username ? solliciterParPseudo(client, item) : false;
 }
 
 async function pollOnce(client) {
@@ -77,16 +139,24 @@ async function pollOnce(client) {
     return;
   }
   for (const item of items) {
-    await askOne(client, item);
-    await sleep(DM_DELAY_MS);
+    if (await askOne(client, item)) await sleep(DM_DELAY_MS);
   }
 }
 
 export function startConfirmationNotifier(client) {
-  setInterval(() => {
-    pollOnce(client).catch((err) =>
-      console.error('Poll confirmations (interval) échoué :', err.message)
-    );
+  // Un relevé long peut dépasser l'intervalle : deux relevés en parallèle
+  // solliciteraient deux fois la même personne.
+  let enCours = false;
+  setInterval(async () => {
+    if (enCours) return;
+    enCours = true;
+    try {
+      await pollOnce(client);
+    } catch (err) {
+      console.error('Poll confirmations (interval) échoué :', err.message);
+    } finally {
+      enCours = false;
+    }
   }, POLL_INTERVAL_MS);
 }
 
@@ -155,3 +225,5 @@ export async function handleConfirmButton(interaction) {
     }
   }
 }
+
+export const __pourLesTests = { askOne, prochainEssai };
