@@ -5,6 +5,7 @@ import {
   ButtonStyle
 } from 'discord.js';
 import { versInstant } from './heures.js';
+import { lienImage } from './image.js';
 import { SITE_URL } from './site.js';
 
 // Nombre maximum de candidatures listées dans l'embed (limite Discord 1024 car.).
@@ -149,11 +150,12 @@ export function eventEmbed(event, { participants } = {}) {
 
   embed.addFields(fields);
 
-  if (event.image_url) embed.setThumbnail(event.image_url);
+  const image = lienImage(event.image_url);
+  if (image) embed.setThumbnail(image);
   if (event.creator_username) {
     embed.setFooter({
       text: `Organisé par ${event.creator_username}`,
-      iconURL: event.profile_picture || undefined
+      iconURL: lienImage(event.profile_picture) ?? undefined
     });
   }
   return embed;
