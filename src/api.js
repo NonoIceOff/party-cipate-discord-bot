@@ -262,9 +262,18 @@ export async function setMemberRole(token, memberId, role) {
 export async function getPendingConfirmations(limit = 25) {
   const { data } = await http.get('/bot/confirmations/pending', {
     headers: botHeaders(),
-    params: { limit }
+    params: { limit, pseudos: 1 }
   });
   return Array.isArray(data?.confirmations) ? data.confirmations : [];
+}
+
+/** Candidat retrouvé par son pseudo et sollicité : il sort de la file. */
+export async function marquerConfirmationEnvoyee(participationId) {
+  await http.post(
+    `/bot/confirmations/${participationId}/envoyee`,
+    {},
+    { headers: botHeaders() }
+  );
 }
 
 /** Enregistre la réponse du candidat : 'confirm' ou 'decline'. */
