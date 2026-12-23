@@ -1,3 +1,4 @@
+import { lienImage } from '../image.js';
 import { SlashCommandBuilder, EmbedBuilder, MessageFlags } from 'discord.js';
 import { resolveUser, getProfile} from '../api.js';
 import { formatApiError } from '../errors.js';
@@ -44,7 +45,8 @@ export async function execute(interaction) {
         { name: 'Membre depuis', value: formatDate(user.createdAt), inline: true }
       );
 
-    if (user.profile_picture) embed.setThumbnail(user.profile_picture);
+    const photo = lienImage(user.profile_picture);
+    if (photo) embed.setThumbnail(photo);
 
     const note = created
       ? '✅ Ton compte Party-cipate vient d\'être créé automatiquement.'

@@ -130,6 +130,27 @@ export async function repairEventMessages(client) {
   recordEventMessages(found);
 }
 
+const JOUR_MS = 24 * 60 * 60 * 1000;
+
+/** Tournage terminé depuis plus d'un jour (une date à définir n'est jamais passée). */
+function tournagePasse(event, maintenant) {
+  if (event.date_undetermined || !event.starts_at) return false;
+  return new Date(event.starts_at).getTime() < maintenant - JOUR_MS;
+}
+
+/**
+ * On annonce quand les inscriptions s'ouvrent (et pas encore postées), OU quand
+ * une annonce a été forcée manuellement (announce_requested_at récent) — dans
+ * ce cas on (re)poste même si l'événement a déjà été annoncé. Jamais pour un
+ * tournage passé : une demande restée en échec ressortirait des mois après.
+ */
+export function doitAnnoncer(event, prev, maintenant = Date.now()) {
+  if (tournagePasse(event, maintenant)) return false;
+  const reqAt = event.announce_requested_at ? String(event.announce_requested_at) : null;
+  const isForced = !!reqAt && reqAt !== (prev?.forcedAt || null);
+  return isForced || (registrationsOpen(event) && !prev?.announced);
+}
+
 async function poll(client) {
   let events;
   try {
@@ -188,21 +209,7 @@ async function poll(client) {
 
   const targets = getAnnouncementChannels();
 
-  const toAnnounce = [];
-
-  // On annonce quand les inscriptions s'ouvrent (et pas encore postées), OU
-  // quand une annonce a été forcée manuellement (announce_requested_at récent)
-  // — dans ce cas on (re)poste même si l'événement a déjà été annoncé.
-  for (const event of events) {
-    const id = String(event.id);
-    const open = registrationsOpen(event);
-    const prev = states[id];
-    const reqAt = event.announce_requested_at ? String(event.announce_requested_at) : null;
-    const isForced = !!reqAt && reqAt !== (prev?.forcedAt || null);
-    if (isForced || (open && !prev?.announced)) {
-      toAnnounce.push(event);
-    }
-  }
+  const toAnnounce = events.filter((e) => doitAnnoncer(e, states[String(e.id)]));
 
   // Rien à annoncer (ou aucun salon configuré) : on se contente de mettre à jour l'état.
   if (!toAnnounce.length || !targets.length) {
