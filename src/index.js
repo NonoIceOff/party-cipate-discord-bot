@@ -1,7 +1,8 @@
 import { Client, GatewayIntentBits, Events, Partials, MessageFlags } from 'discord.js';
 import { config } from './config.js';
 import { loadCommands } from './commands/index.js';
-import { handleEventButton } from './buttons.js';
+import { handleEventButton, handlePseudoJeu } from './buttons.js';
+import { estPseudoJeu, ouvrirPseudoJeu } from './pseudo-jeu.js';
 import {
   estMenuDisponibilites,
   handleDisponibilitesSelect
@@ -67,6 +68,19 @@ client.on(Events.InteractionCreate, async (interaction) => {
     return;
   }
 
+  // Fenêtre du pseudo Minecraft.
+  if (interaction.isModalSubmit()) {
+    if (estPseudoJeu(interaction.customId)) {
+      try {
+        await handlePseudoJeu(interaction);
+      } catch (err) {
+        console.error('Erreur pseudo Minecraft :', err);
+        await safeReply(interaction, '❌ Une erreur est survenue.');
+      }
+    }
+    return;
+  }
+
   // Boutons.
   if (interaction.isButton()) {
     const id = interaction.customId;
@@ -74,6 +88,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (id.startsWith('evt:')) {
         // Inscription/désinscription/J'aime sur les embeds d'événement.
         await handleEventButton(interaction);
+      } else if (estPseudoJeu(id)) {
+        // « Donner mon pseudo » : ouvre la fenêtre de saisie.
+        await ouvrirPseudoJeu(interaction);
       } else if (id.startsWith('notify:')) {
         // Déclenchement des notifications MP (côté organisateur).
         await handleNotifyButton(interaction);

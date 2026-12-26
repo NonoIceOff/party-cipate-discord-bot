@@ -8,3 +8,6 @@
 export const SITE_URL = (process.env.SITE_URL || 'https://www.partycipate.fr')
   .trim()
   .replace(/\/$/, '');
+
+/** L'application Android. */
+export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.resetory.partycipate';

@@ -10,6 +10,7 @@ import { isEventJoinable } from '../events-ui.js';
 import { autocompleteEvents } from '../autocomplete.js';
 import { menuDisponibilites, texteDemande } from '../disponibilites.js';
 import { texteConflits } from '../dispo-core.js';
+import { demandePseudoJeu, manquePseudoJeu } from '../pseudo-jeu.js';
 
 export const data = new SlashCommandBuilder()
   .setName('inscription')
@@ -81,6 +82,8 @@ export async function execute(interaction) {
 
     await interaction.editReply(debut);
   } catch (err) {
-    await interaction.editReply(formatApiError(err));
+    await interaction.editReply(
+      manquePseudoJeu(err) ? demandePseudoJeu(eventId) : formatApiError(err)
+    );
   }
 }

@@ -6,7 +6,7 @@ import {
 } from 'discord.js';
 import { versInstant } from './heures.js';
 import { lienImage } from './image.js';
-import { SITE_URL } from './site.js';
+import { PLAY_URL, SITE_URL } from './site.js';
 
 // Nombre maximum de candidatures listées dans l'embed (limite Discord 1024 car.).
 const MAX_LISTED = 20;
@@ -143,9 +143,11 @@ export function eventEmbed(event, { participants } = {}) {
 
   fields.push(candidaturesField(event, participants));
 
+  // Discord n'affiche pas les liens dans un titre de champ : la phrase se
+  // poursuit donc dans la valeur.
   fields.push({
-    name: "Plus d'informations via party-cipate",
-    value: `${SITE_URL}/event/${event.id}`
+    name: "Plus d'informations",
+    value: `via le [site](${SITE_URL}/event/${event.id}) et sur l'application [Google Play](${PLAY_URL})`
   });
 
   embed.addFields(fields);
