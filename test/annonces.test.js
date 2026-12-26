@@ -37,6 +37,16 @@ test("l'annonce se construit sans l'image quand elle est inutilisable", () => {
   assert.match(json.title, /Tournage/);
 });
 
+test("l'annonce renvoie vers le site et l'application", () => {
+  const { fields } = announcementEmbed({ id: 141, name: 'Tournage' }).toJSON();
+  assert.deepEqual(fields.at(-1), {
+    name: "Plus d'informations",
+    value:
+      "via le [site](https://www.partycipate.fr/event/141) et sur l'application " +
+      '[Google Play](https://play.google.com/store/apps/details?id=com.resetory.partycipate)'
+  });
+});
+
 test('annonce : ouverture, demande forcée, et jamais un tournage passé', () => {
   const t = Date.parse('2026-12-23T10:00:00Z');
   const futur = { starts_at: '2027-01-10T20:00:00Z', is_open: true };

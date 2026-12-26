@@ -12,6 +12,7 @@ import {
 } from './store.js';
 import { config } from './config.js';
 import { PERM, formatApiError } from './errors.js';
+import { demandePseudoJeu, manquePseudoJeu } from './pseudo-jeu.js';
 
 // Délai entre deux MP pour rester correct vis-à-vis des limites Discord (anti-spam).
 // ~1,25 MP/s : volontairement prudent car l'ouverture de nombreux salons privés est
@@ -344,7 +345,11 @@ export async function handleDmButton(interaction) {
         });
       } catch (err) {
         await interaction
-          .editReply({ content: formatApiError(err), components: [dmButtonRow(eventId)] })
+          .editReply(
+            manquePseudoJeu(err)
+              ? demandePseudoJeu(eventId)
+              : { content: formatApiError(err), components: [dmButtonRow(eventId)] }
+          )
           .catch(() => {});
       }
       return;

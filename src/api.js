@@ -109,6 +109,11 @@ export async function participate(token, eventId) {
   return data;
 }
 
+/** Enregistre le pseudo Minecraft de l'utilisateur (token). */
+export async function enregistrerPseudoJeu(token, pseudo) {
+  await http.patch('/auth/me', { gameUsername: pseudo }, { headers: userHeaders(token) });
+}
+
 /**
  * Disponibilités du candidat sur un évènement à date indéterminée.
  *
